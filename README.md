@@ -114,9 +114,11 @@ Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. The plugin uses the user auth
 <details>
 <summary>Registration links and token lifetime</summary>
 
-Prefilled registration links: [email-only login](https://github.com/settings/apps/new?name=payload-github-auth&description=GitHub%20App%20login%20for%20the%20Payload%20CMS%20admin&url=https%3A%2F%2Fgithub.com%2Flarssont%2Fpayload-github-auth&public=false&webhook_active=false&emails=read) or [`org`/`team` rules](https://github.com/settings/apps/new?name=payload-github-auth&description=GitHub%20App%20login%20for%20the%20Payload%20CMS%20admin&url=https%3A%2F%2Fgithub.com%2Flarssont%2Fpayload-github-auth&public=false&webhook_active=false&emails=read&members=read) (Members: read). Change the name if GitHub says it is taken. The links only prefill the form; set the redirect URI and generate the client secret yourself.
-
-**Expire user authorization tokens** does not affect the plugin: the token is used only during the callback and then discarded. The plugin sends `scope=offline_access` and ignores the refresh token, so either setting works. Webhooks are not used, and local development needs no tunnel. If the app is “Only on this account”, create it under the org or allow installation on other accounts for multiple orgs.
+- **Registration:** use [email-only login](https://github.com/settings/apps/new?name=payload-github-auth&description=GitHub%20App%20login%20for%20the%20Payload%20CMS%20admin&url=https%3A%2F%2Fgithub.com%2Flarssont%2Fpayload-github-auth&public=false&webhook_active=false&emails=read) or [`org`/`team` rules](https://github.com/settings/apps/new?name=payload-github-auth&description=GitHub%20App%20login%20for%20the%20Payload%20CMS%20admin&url=https%3A%2F%2Fgithub.com%2Flarssont%2Fpayload-github-auth&public=false&webhook_active=false&emails=read&members=read) (Members: read). Change the name if GitHub says it is taken; the links only prefill the form.
+- **Redirect URI and secret:** set the redirect URI and generate the client secret yourself.
+- **Token lifetime:** _Expire user authorization tokens_ does not affect the plugin. The token is used only during the callback and then discarded. `scope=offline_access` requests an expiring token and a refresh token, but the plugin ignores the refresh token, so either setting works.
+- **Webhooks and local development:** webhooks are not used, and no tunnel is needed because GitHub redirects straight to localhost.
+- **Multiple orgs:** if the app is “Only on this account”, create it under the org or allow installation on other accounts.
 
 </details>
 
@@ -145,7 +147,13 @@ A rule is exactly one of:
 | `{ org }`   | An organization login; a string or string list.       |
 | `{ team }`  | A team as `org/team-slug`; a string or string list.   |
 
-`match` is `"any"` (default) or `"all"`. Rules run after a verified email is selected and before a user is created or linked. Org rules use `/user/orgs`; team rules use the team membership endpoint (one request per team rule, including inherited child teams). Access is checked at login only; a removed org/team member keeps an existing session until it expires or is revoked. Use a short `tokenExpiration` and disable refresh for a short revocation window.
+- `match` is `"any"` (default) or `"all"`.
+- Rules run after a verified email is selected, before a user is created or linked.
+- Org rules use `/user/orgs`; team rules use the team membership endpoint (one request per team rule, including inherited child teams).
+- Access is checked at login only: a removed org/team member keeps an existing session until it expires or is revoked.
+- For a short revocation window, use a short `tokenExpiration` and leave `refreshTokens` off (the default).
+
+`tokenExpiration` is a Payload auth option on the users collection, not a plugin option. Set `auth.tokenExpiration` in seconds; the default is `7200` (two hours). `auth.refreshTokens` is off by default; enabling it lets a session last `refreshTokens.expiration` (default 30 days) from the last refresh.
 
 ## Client IP
 
